@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 import matplotlib.pyplot as plt
 
@@ -49,6 +50,26 @@ def plot_fern(history):
     plt.gca().set_aspect("equal")
     plt.tight_layout()
     plt.show()
+
+def box_count_dimension(points, box_sizes):
+    """Box-count `points` (N, 2) at each size in `box_sizes`.
+
+    Returns a list of occupied-box counts, one per box size, for the caller
+    to fit log(count) vs log(1/box_size) and estimate a fractal dimension.
+    """
+    if torch.is_tensor(points):
+        points = points.detach().cpu().numpy()
+    points = np.asarray(points).reshape(-1, 2)
+
+    mins = points.min(axis=0)
+
+    counts = []
+    for size in box_sizes:
+        cell_idx = np.floor((points - mins) / size).astype(np.int64)
+        n_occupied = len(np.unique(cell_idx, axis=0))
+        counts.append(n_occupied)
+
+    return counts
 
 if __name__ == "__main__":
     device = get_device()
